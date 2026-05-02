@@ -1,0 +1,44 @@
+@import "tailwindcss";
+@import url('https://fonts.googleapis.com/css2?family=Syne:wght@600;700;800&family=DM+Sans:opsz,wght@9..40,400;9..40,500;9..40,600&display=swap');
+
+@theme {
+  --font-body: 'DM Sans', sans-serif;
+  --font-heading: 'Syne', sans-serif;
+  
+  --color-primary: #1B5E37;
+  --color-primary-dark: #0d5c36;
+  --color-primary-light: #e8f5ee;
+  --color-primary-mid: #9fe1cb;
+  
+  --color-accent: #E8A020;
+  --color-accent-light: #fff8ec;
+  
+  --color-dark: #111410;
+  --color-footer: #0D1F13;
+  --color-off-white: #F8F7F4;
+  --color-surface: #f9fafb;
+  --color-muted: #6b7280;
+  --color-faint: #9ca3af;
+  
+  --radius-badge: 4px;
+  --radius-btn: 8px;
+  --radius-card: 12px;
+  --radius-card-lg: 16px;
+  --radius-hero: 24px;
+  
+  --shadow-card: 0 1px 3px rgba(0,0,0,0.06);
+  --shadow-card-hover: 0 4px 12px rgba(0,0,0,0.10);
+}
+
+@layer base {
+  body {
+    @apply font-body text-gray-900 bg-white;
+  }
+  h1, h2, h3, h4, h5, h6 {
+    @apply font-heading;
+  }
+  
+  html {
+    scroll-behavior: smooth;
+  }
+}
