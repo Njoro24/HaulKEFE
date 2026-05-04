@@ -1,109 +1,278 @@
 import { useState, useEffect, useContext } from 'react';
-import { Link } from 'react-router-dom';
+import { useNavigate } from 'react-router-dom';
 import { AuthContext } from '../../context/AuthContext';
+import Sidebar from '../../components/dashboard/Sidebar';
+import TopBar from '../../components/dashboard/TopBar';
+import { Package, Truck, DollarSign, Plus } from 'lucide-react';
 import axiosInstance from '../../api/axios';
 
-export const ShipperDashboard = () => {
-  const { user } = useContext(AuthContext);
-  const [stats, setStats] = useState({ posted: 0, active: 0, spent: 0 });
+export function ShipperDashboard() {
+  const { token } = useContext(AuthContext);
+  const navigate = useNavigate();
+  const [profile, setProfile] = useState(null);
+  const [stats, setStats] = useState({
+    totalShipments: 0,
+    activeShipments: 0,
+    totalSpent: 0,
+  });
   const [shipments, setShipments] = useState([]);
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
-    fetchData();
+    fetchProfile();
+    fetchStats();
+    fetchShipments();
   }, []);
 
-  const fetchData = async () => {
+  const fetchProfile = async () => {
     try {
-      const res = await axiosInstance.get('/trips/my');
-      setShipments(res.data);
-      setStats({
-        posted: res.data.length,
-        active: res.data.filter(s => s.status !== 'delivered').length,
-        spent: res.data.reduce((sum, s) => sum + (s.offered_price || 0), 0),
-      });
-    } catch (err) {
-      console.error('Failed to fetch data:', err);
+      const response = await axiosInstance.get('/profile');
+      setProfile(response.data);
+    } catch (error) {
+      console.error('Error fetching profile:', error);
+    }
+  };
+
+  const fetchStats = async () => {
+    try {
+      const response = await axiosInstance.get('/shippers/stats');
+      setStats(response.data);
+    } catch (error) {
+      console.error('Error fetching stats:', error);
     } finally {
       setLoading(false);
     }
   };
 
+  const fetchShipments = async () => {
+    try {
+      const response = await axiosInstance.get('/cargo');
+      setShipments(response.data.slice(0, 5));
+    } catch (error) {
+      console.error('Error fetching shipments:', error);
+    }
+  };
+
+  const getStatusBadge = (status) => {
+    const styles = {
+      delivered: 'bg-green-100 text-green-700',
+      in_transit: 'bg-amber-100 text-amber-700',
+      pending: 'bg-gray-100 text-gray-700',
+      matched: 'bg-blue-100 text-blue-700',
+      cancelled: 'bg-red-100 text-red-700',
+    };
+    return styles[status] || styles.pending;
+  };
+
+  const getInitials = (name) => {
+    if (!name) return 'U';
+    return name
+      .split(' ')
+      .map(n => n[0])
+      .join('')
+      .toUpperCase()
+      .slice(0, 2);
+  };
+
   return (
-    <div className="min-h-screen bg-light p-6">
-      <div className="max-w-6xl mx-auto">
-        {/* Header */}
-        <div className="mb-8">
-          <h1 className="text-3xl font-bold text-dark font-syne">Welcome, {user?.name}</h1>
-          <p className="text-gray-600">Manage your shipments</p>
-        </div>
+    <div className="flex h-screen bg-surface">
+      <Sidebar role="shipper" />
+      
+      <div className="flex-1 ml-64 flex flex-col overflow-hidden">
+        <TopBar title="Dashboard" />
+        
+        <main className="flex-1 overflow-y-auto p-8">
+          {/* Stats Row */}
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-6 mb-8">
+            {/* Shipments Posted */}
+            <div className="bg-white rounded-card shadow-card p-6 relative">
+              <div className="absolute top-6 right-6">
+                <div className="w-12 h-12 rounded-full bg-accent bg-opacity-10 flex items-center justify-center">
+                  <Package className="text-accent" size={24} />
+                </div>
+              </div>
+              <p className="text-xs text-muted uppercase tracking-wide mb-2">Shipments Posted</p>
+              <p className="text-3xl font-bold text-primary">{stats.totalShipments}</p>
+            </div>
 
-        {/* Stats */}
-        <div className="grid md:grid-cols-3 gap-6 mb-8">
-          <div className="bg-white p-6 rounded-lg shadow">
-            <p className="text-gray-600 text-sm">Shipments Posted</p>
-            <p className="text-3xl font-bold text-primary">{stats.posted}</p>
-          </div>
-          <div className="bg-white p-6 rounded-lg shadow">
-            <p className="text-gray-600 text-sm">Active Shipments</p>
-            <p className="text-3xl font-bold text-primary">{stats.active}</p>
-          </div>
-          <div className="bg-white p-6 rounded-lg shadow">
-            <p className="text-gray-600 text-sm">Total Spent</p>
-            <p className="text-3xl font-bold text-primary">KES {stats.spent}</p>
-          </div>
-        </div>
+            {/* Active Shipments */}
+            <div className="bg-white rounded-card shadow-card p-6 relative">
+              <div className="absolute top-6 right-6">
+                <div className="w-12 h-12 rounded-full bg-accent bg-opacity-10 flex items-center justify-center">
+                  <Truck className="text-accent" size={24} />
+                </div>
+              </div>
+              <p className="text-xs text-muted uppercase tracking-wide mb-2">Active Shipments</p>
+              <p className="text-3xl font-bold text-primary">{stats.activeShipments}</p>
+            </div>
 
-        {/* Quick Action */}
-        <div className="mb-8">
-          <Link to="/shipper/post-cargo" className="inline-block px-8 py-3 bg-accent text-white rounded-lg hover:bg-opacity-90 font-bold">
-            + Post New Cargo
-          </Link>
-        </div>
-
-        {/* Shipments List */}
-        <div className="bg-white rounded-lg shadow">
-          <div className="p-6 border-b">
-            <h2 className="text-xl font-bold">Active Shipments</h2>
+            {/* Total Spent */}
+            <div className="bg-white rounded-card shadow-card p-6 relative">
+              <div className="absolute top-6 right-6">
+                <div className="w-12 h-12 rounded-full bg-accent bg-opacity-10 flex items-center justify-center">
+                  <DollarSign className="text-accent" size={24} />
+                </div>
+              </div>
+              <p className="text-xs text-muted uppercase tracking-wide mb-2">Total Spent</p>
+              <p className="text-3xl font-bold text-primary">
+                KES {stats.totalSpent.toLocaleString()}
+              </p>
+            </div>
           </div>
-          <div className="overflow-x-auto">
-            <table className="w-full">
-              <thead className="bg-light">
-                <tr>
-                  <th className="px-6 py-3 text-left text-sm font-bold">Cargo Type</th>
-                  <th className="px-6 py-3 text-left text-sm font-bold">Route</th>
-                  <th className="px-6 py-3 text-left text-sm font-bold">Status</th>
-                  <th className="px-6 py-3 text-left text-sm font-bold">Amount</th>
-                  <th className="px-6 py-3 text-left text-sm font-bold">Action</th>
-                </tr>
-              </thead>
-              <tbody>
-                {loading ? (
-                  <tr><td colSpan="5" className="px-6 py-4 text-center">Loading...</td></tr>
-                ) : shipments.length === 0 ? (
-                  <tr><td colSpan="5" className="px-6 py-4 text-center text-gray-600">No shipments yet</td></tr>
+
+          {/* Two Column Layout */}
+          <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+            {/* Left Column - Active Shipments */}
+            <div className="lg:col-span-2">
+              <div className="bg-white rounded-card shadow-card overflow-hidden">
+                <div className="px-6 py-4 border-b border-gray-100">
+                  <h2 className="text-lg font-bold font-heading text-dark">Active Shipments</h2>
+                </div>
+                
+                {shipments.length === 0 ? (
+                  <div className="p-12 text-center">
+                    <Package className="mx-auto mb-4 text-gray-300" size={48} />
+                    <p className="text-muted mb-4">No shipments yet. Post your first cargo.</p>
+                    <button
+                      onClick={() => navigate('/shipper/post-cargo')}
+                      className="inline-flex items-center gap-2 px-6 py-3 bg-accent text-white rounded-btn hover:bg-opacity-90 transition-colors font-medium"
+                    >
+                      <Plus size={20} />
+                      Post New Cargo
+                    </button>
+                  </div>
                 ) : (
-                  shipments.map(s => (
-                    <tr key={s.id} className="border-t hover:bg-light">
-                      <td className="px-6 py-4">{s.cargo_type === 'cold' ? '❄️ Cold' : '📦 Standard'}</td>
-                      <td className="px-6 py-4 text-sm">{s.pickup_location} → {s.destination}</td>
-                      <td className="px-6 py-4">
-                        <span className={`px-3 py-1 rounded-full text-sm font-bold ${s.status === 'delivered' ? 'bg-green-100 text-green-700' : 'bg-blue-100 text-blue-700'}`}>
-                          {s.status}
-                        </span>
-                      </td>
-                      <td className="px-6 py-4 font-bold">KES {s.offered_price}</td>
-                      <td className="px-6 py-4">
-                        <Link to={`/shipper/track/${s.id}`} className="text-primary hover:underline">Track</Link>
-                      </td>
-                    </tr>
-                  ))
+                  <div className="overflow-x-auto">
+                    <table className="w-full">
+                      <thead className="bg-surface">
+                        <tr>
+                          <th className="px-6 py-3 text-left text-xs font-semibold text-muted uppercase tracking-wide">
+                            Cargo
+                          </th>
+                          <th className="px-6 py-3 text-left text-xs font-semibold text-muted uppercase tracking-wide">
+                            Route
+                          </th>
+                          <th className="px-6 py-3 text-left text-xs font-semibold text-muted uppercase tracking-wide">
+                            Status
+                          </th>
+                          <th className="px-6 py-3 text-left text-xs font-semibold text-muted uppercase tracking-wide">
+                            Price
+                          </th>
+                        </tr>
+                      </thead>
+                      <tbody className="divide-y divide-gray-100">
+                        {shipments.map((shipment, idx) => (
+                          <tr key={shipment.id} className={idx % 2 === 0 ? 'bg-white' : 'bg-gray-50'}>
+                            <td className="px-6 py-4 text-sm font-medium text-dark">
+                              {shipment.title || shipment.description?.substring(0, 30)}
+                            </td>
+                            <td className="px-6 py-4 text-sm text-muted">
+                              {shipment.pickup_location} → {shipment.destination}
+                            </td>
+                            <td className="px-6 py-4">
+                              <span className={`inline-block px-3 py-1 rounded-badge text-xs font-medium ${getStatusBadge(shipment.status)}`}>
+                                {shipment.status}
+                              </span>
+                            </td>
+                            <td className="px-6 py-4 text-sm font-medium text-dark">
+                              KES {shipment.price?.toLocaleString() || '0'}
+                            </td>
+                          </tr>
+                        ))}
+                      </tbody>
+                    </table>
+                  </div>
                 )}
-              </tbody>
-            </table>
+              </div>
+            </div>
+
+            {/* Right Column */}
+            <div className="space-y-6">
+              {/* My Profile Card */}
+              <div className="bg-white rounded-card shadow-card p-6">
+                <h3 className="text-lg font-bold font-heading text-dark mb-4">My Profile</h3>
+                
+                {profile ? (
+                  <div className="space-y-4">
+                    <div className="flex items-center gap-4">
+                      {profile.profilePhoto ? (
+                        <img
+                          src={profile.profilePhoto}
+                          alt={profile.fullName}
+                          className="w-16 h-16 rounded-full object-cover"
+                        />
+                      ) : (
+                        <div className="w-16 h-16 rounded-full bg-primary flex items-center justify-center text-white font-bold text-xl">
+                          {getInitials(profile.fullName)}
+                        </div>
+                      )}
+                      <div>
+                        <p className="font-bold text-dark">{profile.fullName}</p>
+                        <span className="inline-block px-2 py-1 bg-accent-light text-accent text-xs font-medium rounded-badge mt-1">
+                          Shipper
+                        </span>
+                      </div>
+                    </div>
+
+                    <div className="space-y-2 text-sm">
+                      <div>
+                        <p className="text-muted">Email</p>
+                        <p className="text-dark font-medium">{profile.email}</p>
+                      </div>
+                      <div>
+                        <p className="text-muted">Phone</p>
+                        <p className="text-dark font-medium">{profile.phone}</p>
+                      </div>
+                      {profile.county && (
+                        <div>
+                          <p className="text-muted">County</p>
+                          <p className="text-dark font-medium">{profile.county}</p>
+                        </div>
+                      )}
+                    </div>
+
+                    <button
+                      onClick={() => navigate('/profile')}
+                      className="w-full px-4 py-2 border border-primary text-primary rounded-btn hover:bg-primary-light transition-colors font-medium text-sm"
+                    >
+                      View Full Profile
+                    </button>
+                  </div>
+                ) : (
+                  <div className="animate-pulse space-y-4">
+                    <div className="h-16 bg-gray-200 rounded-full w-16"></div>
+                    <div className="h-4 bg-gray-200 rounded w-3/4"></div>
+                    <div className="h-4 bg-gray-200 rounded w-1/2"></div>
+                  </div>
+                )}
+              </div>
+
+              {/* Quick Actions Card */}
+              <div className="bg-white rounded-card shadow-card p-6">
+                <h3 className="text-lg font-bold font-heading text-dark mb-4">Quick Actions</h3>
+                
+                <div className="space-y-3">
+                  <button
+                    onClick={() => navigate('/shipper/post-cargo')}
+                    className="w-full flex items-center justify-center gap-2 px-4 py-3 bg-accent text-white rounded-btn hover:bg-opacity-90 transition-colors font-medium"
+                  >
+                    <Plus size={20} />
+                    Post New Cargo
+                  </button>
+                  
+                  <button
+                    onClick={() => navigate('/shipper/tracking')}
+                    className="w-full flex items-center justify-center gap-2 px-4 py-3 border-2 border-primary text-primary rounded-btn hover:bg-primary-light transition-colors font-medium"
+                  >
+                    <Truck size={20} />
+                    Track Shipment
+                  </button>
+                </div>
+              </div>
+            </div>
           </div>
-        </div>
+        </main>
       </div>
     </div>
   );
-};
+}

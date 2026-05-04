@@ -19,6 +19,9 @@ import { ActiveTrip } from './pages/driver/ActiveTrip';
 import { ShipperDashboard } from './pages/shipper/ShipperDashboard';
 import { PostCargo } from './pages/shipper/PostCargo';
 
+// Profile page
+import ProfilePage from './pages/ProfilePage';
+
 function App() {
   return (
     <Router>
@@ -71,6 +74,16 @@ function App() {
               element={
                 <PrivateRoute requiredRole="shipper">
                   <PostCargo />
+                </PrivateRoute>
+              }
+            />
+
+            {/* Profile Route */}
+            <Route
+              path="/profile"
+              element={
+                <PrivateRoute>
+                  <ProfilePage />
                 </PrivateRoute>
               }
             />
